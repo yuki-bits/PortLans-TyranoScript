@@ -11,6 +11,7 @@
 - **Controles sem analógico:** `game.gptk` dentro da pasta do port — D-pad move o cursor, A clica, Start Enter, Select Esc.
 - **Aviso de desempenho:** o port impresso no log classifica o resultado esperado em **liso / mediano / travado** e explica o limite do Xwayland em software. O teto medido em projeto pesado (média ~22 FPS, headless sem imagem) está registrado em `COMPATIBILIDADE.md` e `KNOWN_ISSUES.md`, sem nome de título.
 - **Documentação wiki reestruturada:** Tutorial, Como funciona, Instalação, Correção por log, Compatibilidade, Known Issues, Roadmap, Contribuindo e Segurança.
+- **Aula completa (`docs/AULA.md` e `/aula/`):** 12 capítulos que explicam pastas, etapas, bibliotecas ARM64, NW.js, launcher, controles e o dicionário dos termos técnicos, sem nome de título. O aviso final registra que a aula é viva: muda quando aparece uma rota de otimização melhor.
 - **Regras do repositório:** nenhum nome de projeto específico em código, mensagens, documentação ou testes.
 
 ## Correções incorporadas antes da 1.0
