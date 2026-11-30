@@ -14,12 +14,12 @@ Ferramenta e **wiki aberta** que, a partir de **uma cópia sua** de um projeto *
 
 Feita por um hobista, **de leigo para leigo**. Além de montar o port no Termux, este repositório explica **como o port é feito** e por que cada ajuste existe — para você aprender a fazer por conta própria.
 
-- **[Tutorial completo](docs/TUTORIAL.md)**
-- **[Como funciona, etapa por etapa](docs/COMO-FUNCIONA.md)**
-- **[Instalação no Termux](docs/INSTALACAO-NO-TERMUX.md)**
-- **[Correção automática por log](docs/CORRECAO-AUTOMATICA.md)**
-- **[Limitações e desempenho](COMPATIBILIDADE.md)**
-- **[Bugs conhecidos](KNOWN_ISSUES.md)**
+- **[Tutorial completo](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/TUTORIAL.md)**
+- **[Como funciona, etapa por etapa](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/COMO-FUNCIONA.md)**
+- **[Instalação no Termux](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/INSTALACAO-NO-TERMUX.md)**
+- **[Correção automática por log](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/CORRECAO-AUTOMATICA.md)**
+- **[Limitações e desempenho](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/COMPATIBILIDADE.md)**
+- **[Bugs conhecidos](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/KNOWN_ISSUES.md)**
 
 ---
 
@@ -83,7 +83,7 @@ O gargalo deste tipo de projeto no H700 não é a velocidade do processador e si
 | **Mediano** | Abre e dá para jogar, mas com pausas em trocas de cena e cursor com atraso | Xwayland em software; muitas imagens carregadas; `event processing lagging behind` no log | Use `--diag`, reduza `--escala` se a imagem ficar grande, feche outros apps. Não espere 60 FPS. |
 | **Travado** | Não abre, fica em tela preta ou fecha sozinho | assets muito pesados para 1 GB; `.m4a` sem conversão; diferença de MAIÚSCULO/minúsculo no cartão | Rode `correcao-tyrano` com o `log.txt`; gere de novo com `--audio-ogg` ou `--ajustar-caixa`. |
 
-**Teto medido em projeto pesado:** média ~22 FPS, mediana ~17, pico ~57 e queda a ~1 ao carregar cena, em RG35XX Plus / Knulli scarab / Westonpack 0.2.7.1. O modo headless chegou a ~44 FPS, mas sem imagem — por isso o launcher insiste no modo com GPU. Veja [COMPATIBILIDADE.md](COMPATIBILIDADE.md).
+**Teto medido em projeto pesado:** média ~22 FPS, mediana ~17, pico ~57 e queda a ~1 ao carregar cena, em RG35XX Plus / Knulli scarab / Westonpack 0.2.7.1. O modo headless chegou a ~44 FPS, mas sem imagem — por isso o launcher insiste no modo com GPU. Veja [COMPATIBILIDADE.md](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/COMPATIBILIDADE.md).
 
 Não existe troca de versão do NW.js que transforme um caso **mediano** em **liso**: o limite é o Xwayland desenhando em software neste hardware.
 
@@ -168,4 +168,4 @@ Ao pedir ajuda, informe modelo do aparelho, versão do Knulli, versão do PortLa
 
 Idealização e scripts: [yuki-bits](https://github.com/yuki-bits). Runtime: [NW.js](https://nwjs.io/). Compositor: Westonpack/CrustyGBM. Integração e controles: PortMaster e gptokeyb. Bibliotecas: Debian Bookworm arm64. Sistemas alvo: Knulli e ArkOS.
 
-MIT para scripts e documentação. O projeto TyranoScript, o NW.js e o PortMaster pertencem aos seus respectivos autores. Veja [AGRADECIMENTOS.md](AGRADECIMENTOS.md).
+MIT para scripts e documentação. O projeto TyranoScript, o NW.js e o PortMaster pertencem aos seus respectivos autores. Veja [AGRADECIMENTOS.md](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/AGRADECIMENTOS.md).

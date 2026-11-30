@@ -293,6 +293,55 @@ pre code { background: none; border: 0; padding: 0; color: inherit; font-size: i
 .footer-note { margin: 0; font: 12px/1.7 var(--mono); color: var(--dim); }
 .muted { color: var(--muted); }
 
+/* ---------- README completo ---------- */
+.doc-header {
+  margin-top: 72px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font: 600 11px/1 var(--mono);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.readme h1 {
+  margin: 36px 0 8px;
+  font-size: clamp(28px, 4vw, 38px);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  font-weight: 600;
+}
+.readme h2 {
+  margin: 52px 0 18px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: 23px;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  font-weight: 600;
+}
+.readme h3 { margin: 34px 0 10px; font-size: 17px; letter-spacing: -.02em; }
+.readme h4 { margin: 26px 0 8px; font-size: 14px; font-family: var(--mono); letter-spacing: .04em; color: var(--muted); }
+.readme hr { border: 0; border-top: 1px solid var(--line); margin: 44px 0; }
+.readme p, .readme li { color: var(--muted); }
+.readme strong { color: var(--fg); font-weight: 600; }
+.readme a { color: var(--fg); border-bottom: 1px solid var(--line); }
+.readme a:hover { border-color: var(--fg); }
+.readme ul, .readme ol { padding-left: 22px; margin: 16px 0; }
+.readme li + li { margin-top: 6px; }
+.readme blockquote {
+  margin: 24px 0;
+  padding: 14px 20px;
+  background: var(--panel);
+  border-left: 2px solid var(--fg);
+  color: var(--muted);
+}
+.readme blockquote p { margin: 0; }
+.readme table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14px; display: block; overflow-x: auto; }
+.readme th, .readme td { border: 1px solid var(--line); padding: 12px 14px; text-align: left; vertical-align: top; }
+.readme th { background: var(--panel); color: var(--fg); font: 600 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.readme td { color: var(--muted); }
+.readme img { max-width: 100%; height: auto; }
+
 /* ---------- Responsivo ---------- */
 @media (max-width: 760px) {
   .wrap { width: min(100% - 32px, var(--wrap)); }
