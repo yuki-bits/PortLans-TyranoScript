@@ -424,10 +424,10 @@ O log da pasta 4 conta o que o script tentou. O `log.txt` trazido do console con
 
 ## Continue aprendendo
 
-- [Como funciona — as 8 etapas](COMO-FUNCIONA.md) — versão resumida, com as opções avançadas.
-- [Correção automática por log](CORRECAO-AUTOMATICA.md) — como o diagnóstico é montado.
-- [Tutorial completo](TUTORIAL.md) — o passo a passo para quem está começando agora.
-- [Compatibilidade](COMPATIBILIDADE.md) — o teto medido e por que ele existe.
+- [Como funciona — as 8 etapas](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/COMO-FUNCIONA.md) — versão resumida, com as opções avançadas.
+- [Correção automática por log](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/CORRECAO-AUTOMATICA.md) — como o diagnóstico é montado.
+- [Tutorial completo](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/TUTORIAL.md) — o passo a passo para quem está começando agora.
+- [Compatibilidade](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/COMPATIBILIDADE.md) — o teto medido e por que ele existe.
 
 <div class="aviso-final">
 <p class="aviso-titulo">Aviso final — esta aula é viva</p>
