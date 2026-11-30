@@ -1,15 +1,30 @@
-# Agradecimentos e Ferramentas Usadas
+# Agradecimentos e ferramentas usadas
 
-O **PortLans TyranoScript / NW.js** é um projeto hobista que só funciona graças ao trabalho aberto de diversas comunidades e desenvolvedores de software livre. Nenhuma dessas ferramentas é redistribuída dentro deste repositório — o script apenas gera a configuração e a "casca" de compatibilidade para integrá-las no seu aparelho:
+O PortLans só existe porque outros projetos fizeram trabalho antes. Obrigado a todos.
 
-## Runtimes, Compositor e Controles (Console Linux ARM64)
-- **[PortMaster](https://portmaster.games/)** — pela infraestrutura padrão (`control.txt`, helpers de plataforma e estrutura `roms/ports/`) que permite rodar jogos Linux nativos em portáteis retro.
-- **[Westonpack](https://github.com/kloptops/westonpack)** (kloptops e colaboradores) — pelo compositor Wayland/X11 leve empacotado que permite executar aplicações baseadas em Chromium/NW.js com aceleração gráfica em consoles ARM64 de 1 GB de RAM.
-- **[gptokeyb](https://github.com/PortsMaster/gptokeyb)** — pelo mapeamento em tempo real dos botões físicos e analógicos do portátil para cursor e cliques de mouse (`.gptk`), essencial para visual novels.
-- **[NW.js](https://nwjs.io/)** (Roger Wang e comunidade) — pela runtime Chromium + Node.js que permite executar aplicações HTML5/JavaScript nativamente em arquitetura `aarch64`.
+## Projetos principais
 
-## Sistemas e Ambiente Mobile (Sem PC)
-- **[Termux](https://termux.dev/)** — pelo ambiente Linux completo no Android que torna possível extrair, configurar e gerar todo o port direto do celular ou tablet.
-- **[Knulli](https://knulli.org/) / [ArkOS](https://github.com/christianhaitian/arkos)** — pelos firmwares Linux da comunidade para dispositivos Allwinner H700 (Anbernic RG35XX 2024) e RK3326 (R36S).
-- **[Python 3](https://www.python.org/)**, **[Pillow](https://python-pillow.org/)** e **[FFmpeg](https://ffmpeg.org/)** — pelas ferramentas de código aberto usadas na manipulação de arquivos, redimensionamento de imagens e conversão de áudio.
-- **[TyranoScript](https://tyrano.jp/)** (ShikemokuMK) — pela engine de visual novel HTML5/JS cujo funcionamento serviu de referência para os testes de compatibilidade e escala de tela.
+- **NW.js** — runtime ARM64 que executa o projeto TyranoScript no console. Site: nwjs.io.
+- **Westonpack / CrustyGBM** — compositor Wayland/X11 que dá janela gráfica ao NW.js no Knulli.
+- **PortMaster** — sistema de ports do console: `control.txt`, `pm_finish`, `gptokeyb`.
+- **Knulli e ArkOS** — sistemas operacionais dos aparelhos de destino.
+
+## Engine e bibliotecas
+
+- **TyranoScript** — engine HTML5/JavaScript usada pelos projetos portados.
+- **Debian Bookworm arm64** — origem das bibliotecas `.so` que o NW.js precisa e o sistema não traz.
+- **Chromium** — embutido no NW.js; responsável pelo perfil em RAM e pelas flags de GPU.
+
+## Ferramentas do PortLans
+
+- **Termux** — terminal Android onde tudo roda.
+- **Bash e Python 3** — linguagens do script e do gerador de casca.
+- **curl** — atualização do script.
+- **FFmpeg** — conversão opcional de áudio.
+- **Git** — baixar e atualizar o repositório.
+
+## Comunidade
+
+Obrigado a quem testou, enviou logs e relatou problemas sem publicar conteúdo de jogos. Cada relato em `COMPATIBILIDADE.md` ajuda a melhorar a wiki.
+
+Para detalhes de licenças de terceiros, consulte os repositórios oficiais dos projetos acima.

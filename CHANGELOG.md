@@ -1,10 +1,24 @@
 # Changelog
 
-Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
+## 1.0
 
-## [0.1-beta] - 2026-11-29
-### Adicionado
-- Script inicial de automação (`portlans-tyrano.sh`).
-- Camada de compatibilidade (`cordova.js`) para emular APIs de Android.
-- Documentação inicial (README, KNOWN_ISSUES, COMPATIBILIDADE, ROADMAP).
-- Otimizações para consoles com 1 GB de RAM (Anbernic H700).
+- **Comando único:** `PortLansTyranoScript "Nome do Jogo"`. Você informa o nome; o script nunca inventa.
+- **Entrada simplificada:** com um único item na pasta 1, o script o escolhe sozinho. Com vários, use `--entrada=caminho` ou deixe só o desejado na pasta.
+- **Saída pronta:** gera a pasta amarela e o launcher `.sh` com o nome informado, já com `nwjs/` e `libs/` dentro.
+- **NW.js manual:** o script não baixa nem escolhe versão. Você coloca `nwjs/` na pasta 3; o script baixa as ~282 libs automaticamente.
+- **Launcher GPU definitivo:** `drm gl kiosk crusty_x11egl`, `--use-gl=egl`, sem `--disable-gpu`, `env -u DBUS_SESSION_BUS_ADDRESS`, `CRUSTY_FPS=1`, `--enable-logging=stderr`.
+- **Saves preservados:** perfil do Chromium em `/tmp`, `userdata/` restaurado por trap na saída e preservado ao refazer um port.
+- **Controles sem analógico:** `game.gptk` dentro da pasta do port — D-pad move o cursor, A clica, Start Enter, Select Esc.
+- **Aviso de desempenho:** o port impresso no log classifica o resultado esperado em **liso / mediano / travado** e explica o limite do Xwayland em software.
+- **Documentação wiki reestruturada:** Tutorial, Como funciona, Instalação, Correção por log, Compatibilidade, Known Issues, Roadmap, Contribuindo e Segurança.
+- **Regras do repositório:** nenhum nome de projeto específico em código, mensagens, documentação ou testes.
+
+## Correções incorporadas antes da 1.0
+
+- Regex de `scWidth`/`scHeight` em `Config.tjs` com `;` opcional.
+- Validação de escala e de `package.json` na auditoria.
+- Conversão opcional de `.m4a`/`.aac` para `.ogg` com ajuste de referências.
+- Checagem de `control.txt` antes de iniciar e guardas para `pm_finish` / `pm_platform_helper`.
+- Morte do `gptokeyb` no trap de saída.
+- Reescrita do `cordova.js` do zero a cada port (sem medidor duplicado).
+- `WESTON_MODE` configurável sem editar o corpo do launcher.

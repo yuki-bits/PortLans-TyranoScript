@@ -1,0 +1,11 @@
+*.apk
+*.zip
+*.log
+log.txt
+/PortLans/
+/PortLans-Tyrano/
+*.bak_*
+/.portlans-trust.sha256
+/.portlans-trust.sha256.tmp.*
+/.portlans-update.*
+/__pycache__/

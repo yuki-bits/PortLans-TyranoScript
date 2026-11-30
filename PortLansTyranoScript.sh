@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-#  PortLans TyranoScript / NW.js - versao 0.1-beta
+#  PortLans TyranoScript / NW.js - versao 1.0
 #
 #  Gera, a partir de uma copia SUA (legitima) de um jogo TyranoScript / HTML5
 #  (APK ou pasta), um port de USO PESSOAL para Anbernic RG35XX 2024 (H700) /
@@ -10,18 +10,28 @@
 #  Nao e um pacote para distribuir e NAO deve ser enviado ao PortMaster.
 #  O PortLans nao inclui jogos, nao remove protecoes e nao descriptografa nada.
 #
-#  Uso:
-#    portlans-tyrano.sh                        porta tudo da pasta 1
-#    portlans-tyrano.sh <apk_ou_pasta> [opts]  porta um jogo especifico
-#    portlans-tyrano.sh --corrigir             analisa logs da pasta 5 (saida na pasta 6)
-#    portlans-tyrano.sh --aplicar-log <log>    analisa um log especifico
-#    portlans-tyrano.sh --instalar-comandos    cria portar-tyrano / correcao-tyrano / portlans-tyrano
-#    portlans-tyrano.sh --verificar            confere o ambiente no Termux
-#    portlans-tyrano.sh --atualizar            atualiza pelo GitHub (com backup)
-#    portlans-tyrano.sh --montar-base          baixa NW.js ARM64 + monta as ~282 libs (so 1 vez)
+#  Uso principal (Termux):
+#    PortLansTyranoScript "Nome do Jogo"   <- informe o nome; o jogo vai na pasta 1
+#
+#  Outros modos:
+#    PortLansTyranoScript --montar-base       confere o NW.js manual e baixa as libs
+#    PortLansTyranoScript --verificar         confere o ambiente no Termux
+#    PortLansTyranoScript --atualizar         atualiza pelo GitHub (com backup)
+#    PortLansTyranoScript --corrigir          analisa logs da pasta 5 (saida na pasta 6)
+#    PortLansTyranoScript --aplicar-log <log> analisa um log especifico
+#    PortLansTyranoScript --instalar-comandos cria o comando no Termux
+#
+#  IMPORTANTE - o que e manual e o que e automatico:
+#    MANUAL : colocar o jogo em "1 - Coloque seu APK ou jogo aqui";
+#             colocar a pasta nwjs/ (com o executavel 'nw') em
+#             "3 - Base NWjs e Westonpack"; informar o nome do jogo no comando.
+#    AUTO   : baixar as ~282 libs ARM64, gerar casca, launcher, game.gptk,
+#             configuracoes de GPU e auditoria. O port sai pronto para abrir de primeira.
 #
 #  Opcoes de port:
-#    --escala=N       fator de escala do Chromium (padrao: 640 / largura do jogo; ex.: 0.5, 0.66)
+#    --entrada=caminho  usa um APK/pasta especifico em vez de escolher da pasta 1
+#    --nome=Nome        alternativa ao nome posicional
+#    --escala=N         fator de escala do Chromium (padrao: 640 / largura do projeto; ex.: 0.5, 0.66)
 #    --esticar        EXPERIMENTAL: estica o #tyrano_base ate preencher a tela (sem faixas pretas)
 #    --diag           log periodico de FPS e memoria dentro do jogo
 #    --audio-ogg      converte .m4a/.aac para .ogg (ffmpeg) e ajusta as referencias em data/
@@ -29,13 +39,13 @@
 #    -h, --help       mostra esta ajuda
 #
 #  Variaveis opcionais: PORTLANS_DIR (pasta base), PORTLANS_V8_MB (limite de heap V8,
-#  padrao 256), PORTLANS_WESTON_MODE (padrao crusty_x11egl), PORTLANS_FORCAR=1
+#  padrao 256), PORTLANS_WESTON_MODE (padrao "drm gl kiosk crusty_x11egl"), PORTLANS_FORCAR=1
 #  (ignora a checagem de engine).
 # =============================================================================
 set -Ee
 trap 'echo "ERRO: o script parou na linha $LINENO. Veja o log na pasta 4." >&2' ERR
 
-PORTLANS_VERSAO="0.1-beta"
+PORTLANS_VERSAO="1.0"
 PORTLANS_DIR="${PORTLANS_DIR:-/storage/emulated/0/PortLans-Tyrano}"
 PASTA_ENTRADA="$PORTLANS_DIR/1 - Coloque seu APK ou jogo aqui"
 BASE_PORTS="${BASE_PORTS:-$PORTLANS_DIR/2 - Jogos portados}"
@@ -48,6 +58,8 @@ export BASE_PORTS
 export PORTLANS_PASTA_PRONTAS="$PASTA_PRONTAS"
 
 ENTRADA=""
+OPT_ENTRADA=""
+OPT_NOME=""
 OPT_ESTICAR=0
 OPT_ESCALA=""
 OPT_MONTAR_BASE=0
@@ -63,16 +75,40 @@ OPTS_REPASSAR=()
 
 uso() {
   echo "PortLans TyranoScript / NW.js v$PORTLANS_VERSAO"
-  echo "Facil : portar-tyrano                   (porta tudo da pasta 1)"
-  echo "Logs  : correcao-tyrano                 (analisa logs da pasta 5)"
-  echo "Uso   : portlans-tyrano <apk_ou_pasta> [--escala=N] [--esticar] [--diag] [--audio-ogg] [--ajustar-caixa]"
-  echo "Extras: portlans-tyrano --montar-base | --verificar | --atualizar | --instalar-comandos"
+  echo "Uso   : PortLansTyranoScript \"Nome do Jogo\"   (o jogo vai na pasta 1)"
+  echo "Manual: coloque o jogo na pasta 1 e o nwjs/ na pasta 3; o resto e automatico."
+  echo "Extras: PortLansTyranoScript --montar-base | --verificar | --atualizar | --corrigir | --instalar-comandos"
+}
+
+# O nome do port e SEMPRE informado pelo usuario: o script nunca inventa.
+pedir_nome() {
+  local sugerido="${1:-}" resposta=""
+  if [ -n "$OPT_NOME" ]; then
+    printf '%s' "$OPT_NOME"
+    return 0
+  fi
+  echo "" >&2
+  echo "[1/8] O nome do port e obrigatorio e NAO sera inventado pelo script." >&2
+  [ -n "$sugerido" ] && echo "      Origem: $sugerido" >&2
+  if [ -r /dev/tty ] && { exec 3</dev/tty; } 2>/dev/null; then
+    read -r -p "      Nome do jogo/port: " resposta <&3 || resposta=""
+    exec 3<&-
+  else
+    read -r -p "      Nome do jogo/port: " resposta || resposta=""
+  fi
+  if [ -z "$resposta" ]; then
+    echo "ERRO: nome nao informado. Rode com --nome=NomeDoJogo." >&2
+    return 1
+  fi
+  printf '%s' "$resposta"
 }
 
 for arg in "$@"; do
   case "$arg" in
+    --nome=*) OPT_NOME="${arg#*=}" ;;
+    --entrada=*) OPT_ENTRADA="${arg#*=}" ;;
     --esticar) OPT_ESTICAR=1; OPTS_REPASSAR+=("$arg") ;;
-    --sem-esticar) : ;;
+    --sem-esticar) OPT_ESTICAR=0 ;;
     --escala=*) OPT_ESCALA="${arg#*=}"; OPTS_REPASSAR+=("$arg") ;;
     --montar-base) OPT_MONTAR_BASE=1 ;;
     --diag) OPT_DIAG=1; OPTS_REPASSAR+=("$arg") ;;
@@ -86,7 +122,18 @@ for arg in "$@"; do
     --atualizar) OPT_ATUALIZAR=1 ;;
     -h|--help) uso; exit 0 ;;
     -*) echo "ERRO: opcao desconhecida: $arg"; uso; exit 2 ;;
-    *) if [ -z "$ENTRADA" ]; then ENTRADA="$arg"; else echo "AVISO: argumento extra ignorado: $arg"; fi ;;
+    *)
+      # Aceita: PortLansTyranoScript "Nome"  |  "Nome" <caminho>  |  <caminho> "Nome"
+      if [ -n "$ENTRADA" ]; then
+        if [ -z "$OPT_NOME" ]; then OPT_NOME="$arg"; else echo "AVISO: argumento extra ignorado: $arg"; fi
+      elif [ -e "$arg" ]; then
+        ENTRADA="$arg"
+      elif [ -z "$OPT_NOME" ]; then
+        OPT_NOME="$arg"
+      else
+        echo "AVISO: argumento extra ignorado: $arg"
+      fi
+      ;;
   esac
 done
 
@@ -101,7 +148,7 @@ instalar_comandos() {
   fi
   bindir="$PREFIX/bin"
   self="$(readlink -f -- "$0" 2>/dev/null || echo "$0")"
-  copia_ferr="$PASTA_SISTEMA/portlans_tyrano_atual.sh"
+  copia_ferr="$PASTA_SISTEMA/PortLansTyranoScript.sh"
   mkdir -p "$PASTA_SISTEMA" 2>/dev/null || return 0
 
   if [ "$self" != "$(readlink -f -- "$copia_ferr" 2>/dev/null || echo "$copia_ferr")" ]; then
@@ -114,12 +161,13 @@ instalar_comandos() {
   fi
   [ -f "$copia_ferr" ] || return 0
 
-  if [ "$modo" != "silencioso" ] || [ ! -x "$bindir/portar-tyrano" ] || [ ! -x "$bindir/correcao-tyrano" ] || [ ! -x "$bindir/portlans-tyrano" ]; then
-    printf '#!%s/bin/bash\nexec bash %q "$@"\n' "$PREFIX" "$copia_ferr" > "$bindir/portar-tyrano"
+  if [ "$modo" != "silencioso" ] || [ ! -x "$bindir/PortLansTyranoScript" ] || [ ! -x "$bindir/correcao-tyrano" ] || [ ! -x "$bindir/portlans-tyrano" ]; then
+    printf '#!%s/bin/bash\nexec bash %q "$@"\n' "$PREFIX" "$copia_ferr" > "$bindir/PortLansTyranoScript"
     printf '#!%s/bin/bash\nexec bash %q --corrigir "$@"\n' "$PREFIX" "$copia_ferr" > "$bindir/correcao-tyrano"
     printf '#!%s/bin/bash\nexec bash %q "$@"\n' "$PREFIX" "$copia_ferr" > "$bindir/portlans-tyrano"
-    chmod +x "$bindir/portar-tyrano" "$bindir/correcao-tyrano" "$bindir/portlans-tyrano" 2>/dev/null || true
-    echo "== Comandos instalados no Termux: portar-tyrano, correcao-tyrano e portlans-tyrano"
+    chmod +x "$bindir/PortLansTyranoScript" "$bindir/correcao-tyrano" "$bindir/portlans-tyrano" 2>/dev/null || true
+    echo "== Comando instalado: PortLansTyranoScript \"Nome do Jogo\""
+    echo "== Atalhos mantidos: correcao-tyrano, portlans-tyrano"
   fi
 }
 
@@ -135,40 +183,53 @@ portlans_init() {
 
   if [ ! -f "$PORTLANS_DIR/LEIA-ME.txt" ]; then
     cat > "$PORTLANS_DIR/LEIA-ME.txt" << 'TXT'
-PORTLANS TYRANOSCRIPT / NW.JS - versao 0.1-beta
+PORTLANS TYRANOSCRIPT / NW.JS - versao 1.0
 
 Gera ports nativos ARM64 (Anbernic RG35XX 2024 / R36S / Knulli + Westonpack)
 a partir de uma copia SUA de um jogo TyranoScript / HTML5 (APK ou pasta).
 
+MANUAL: coloque o jogo na pasta 1, o NW.js ARM64 (pasta nwjs/ com 'nw') na
+pasta 3 e informe o NOME do jogo no comando.
+AUTO: baixa as libs, gera a casca, o launcher, o game.gptk e as flags GPU.
+
 COMANDOS NO TERMUX:
-  portar-tyrano    -> gera a casca e o port dos jogos na pasta 1
-  correcao-tyrano  -> analisa os logs da pasta 5 e gera diagnostico na pasta 6
+  PortLansTyranoScript "Nome do Jogo"  -> gera o port com esse nome
+  PortLansTyranoScript --montar-base   -> confere o NW.js manual e baixa as libs (1 vez)
+  PortLansTyranoScript --verificar     -> confere o ambiente
+  correcao-tyrano                      -> analisa os logs da pasta 5
 
 PASSO A PASSO RAPIDO:
-  1) Rode UMA vez: portlans-tyrano --montar-base   (baixa o NW.js ARM64 e monta as libs).
-     Ou, se ja tiver, coloque em "3 - Base NWjs e Westonpack" as pastas nwjs/ (com o 'nw') e libs/.
+  1) Coloque o NW.js manualmente em "3 - Base NWjs e Westonpack/nwjs/".
   2) Coloque o APK ou a pasta do jogo em "1 - Coloque seu APK ou jogo aqui".
-  3) No Termux, digite: portar-tyrano
-  4) Copie a pasta do jogo + o arquivo .sh de "2 - Jogos portados" para
-     a pasta roms/ports/ do seu console.
+  3) No Termux, digite: PortLansTyranoScript "Nome do Jogo"
+  4) Copie a pasta do jogo (pasta amarela) + o arquivo .sh de "2 - Jogos portados"
+     para a pasta roms/ports/ do console (mesclando, sem apagar saves).
+
+DESEMPENHO ESPERADO (sem citar titulos):
+  - LISO: abre e roda com fluidez; poucas imagens grandes e audio leve.
+  - MEDIANO: abre e da para jogar, com pausas em trocas de cena e Xwayland em software.
+  - TRAVADO: nao abre, fica em tela preta ou fecha sozinho; mais comum em
+    projetos com assets muito pesados para 1 GB de RAM.
 TXT
   fi
 
   if [ ! -f "$PASTA_ENTRADA/LEIA-ME.txt" ]; then
     printf '%s\n' \
       "Coloque aqui o APK do jogo TyranoScript (ou a pasta do jogo com index.html e tyrano/)." \
-      "Depois digite no Termux: portar-tyrano" > "$PASTA_ENTRADA/LEIA-ME.txt"
+      "Depois digite no Termux: PortLansTyranoScript \"Nome do Jogo\"" \
+      "O NW.js vai manualmente na pasta 3; as libs o script baixa sozinho." > "$PASTA_ENTRADA/LEIA-ME.txt"
   fi
   if [ ! -f "$BASE_PORTS/LEIA-ME.txt" ]; then
     printf '%s\n' \
-      "Aqui ficam os ports prontos (pasta do jogo + arquivo .sh)." \
-      "Copie ambos para roms/ports/ no cartao SD do console." > "$BASE_PORTS/LEIA-ME.txt"
+      "Aqui ficam os ports prontos: a pasta amarela do jogo + o arquivo .sh com o nome informado." \
+      "Copie ambos para roms/ports/ no cartao SD do console (mesclando, sem apagar saves)." > "$BASE_PORTS/LEIA-ME.txt"
   fi
   if [ ! -f "$PASTA_BASE_RUNTIME/LEIA-ME.txt" ]; then
     printf '%s\n' \
-      "Aqui fica a base ARM64, montada UMA UNICA VEZ (comando: portlans-tyrano --montar-base):" \
-      "  - nwjs/  (NW.js linux-arm64: executavel 'nw' e lib/)" \
-      "  - libs/  (~282 bibliotecas .so ARM64 do Debian Bookworm, symlinks ja resolvidos)" \
+      "Base ARM64 preparada UMA UNICA VEZ:" \
+      "  - nwjs/  (MANUAL): baixe o tar.gz oficial ARM64, extraia e coloque a pasta com 'nw' e 'lib/'. O script NAO baixa nem escolhe a versao." \
+      "  - libs/  (AUTO): ~282 bibliotecas .so ARM64 do Debian Bookworm, symlinks resolvidos." \
+      "  Rode 'PortLansTyranoScript --montar-base' para conferir o NW.js e baixar as libs." \
       "  O weston_pkg_0.2.squashfs vem do PortMaster/libs do console (ou coloque em libs/)." \
       "Tudo desta pasta e copiado para cada port novo." > "$PASTA_BASE_RUNTIME/LEIA-ME.txt"
   fi
@@ -204,15 +265,15 @@ verificar_ambiente() {
   if [ -f "$PASTA_BASE_RUNTIME/nwjs/nw" ] && [ -d "$PASTA_BASE_RUNTIME/libs" ]; then
     ok "base ARM64 pronta em: $PASTA_BASE_RUNTIME"
   else
-    opc "base nwjs/ + libs/ ainda nao montada em: $PASTA_BASE_RUNTIME -> rode: portlans-tyrano --montar-base"
+    opc "base incompleta em: $PASTA_BASE_RUNTIME -> coloque o nwjs/ manualmente e rode: PortLansTyranoScript --montar-base"
   fi
   return "$falta"
 }
 
 atualizar_online() {
   local url dest tmp novo_v atual_v maior resp bk
-  url="${PORTLANS_URL_ATUALIZACAO:-https://raw.githubusercontent.com/yuki-bits/PortLans-TyranoScript/main/portlans-tyrano.sh}"
-  dest="$PASTA_SISTEMA/portlans_tyrano_atual.sh"
+  url="${PORTLANS_URL_ATUALIZACAO:-https://raw.githubusercontent.com/yuki-bits/PortLans-TyranoScript/main/PortLansTyranoScript.sh}"
+  dest="$PASTA_SISTEMA/PortLansTyranoScript.sh"
   echo "== PortLans TyranoScript: buscando atualizacao (atual: $PORTLANS_VERSAO)"
   command -v curl >/dev/null 2>&1 || { echo "ERRO: curl nao encontrado (pkg install curl)"; return 1; }
   mkdir -p "$PASTA_SISTEMA/backup" 2>/dev/null || return 1
@@ -289,11 +350,20 @@ diagnosticar_log() {
   fi
   if grep -qE 'Unknown GL option' "$log"; then
     achei "Chamada do westonwrap.sh com parametros a menos (Exit 127)." \
-          "O westonwrap exige 4 parametros antes do jogo: drm gl kiosk \"\". Gere o .sh de novo."
+          "O westonwrap exige 4 parametros antes do jogo: backend renderer shell BIBLIOTECA_GL. Use 'drm gl kiosk crusty_x11egl'. Gere o .sh de novo."
   fi
   if grep -qiE 'pixman' "$log"; then
     achei "Westonpack caiu no renderizador pixman (tela preta/congelada)." \
-          "O backend deve ser 'drm gl kiosk' (OpenGL ES). Gere o .sh de novo com esta versao."
+          "O backend deve ser 'drm gl kiosk crusty_x11egl' (OpenGL ES pela Mali). Gere o .sh de novo com esta versao."
+  fi
+  if grep -qiE 'falling back to sw|glamor.*not available' "$log"; then
+    achei "Xwayland caiu para renderizacao por software (glamor/GBM indisponivel)." \
+          "O launcher desta versao ja usa 'drm gl kiosk crusty_x11egl', --use-gl=egl e sem --disable-gpu: e o melhor modo que aparece na tela. Compare o [PortLans-diag]."
+  fi
+  if grep -qiE 'event processing lagging behind|system is too slow' "$log"; then
+    atraso=$(grep -m1 -oE 'lagging behind by [0-9]+ms' "$log" || true)
+    achei "Weston/libinput avisou que o processamento de entrada esta atrasado (${atraso:-atraso})." \
+          "E a prova direta de saturacao de CPU: o compositor nao acompanha o ritmo. Confira o [PortLans-diag] no launcher desta versao."
   fi
   if grep -qiE "Can.t load EGL/GL library" "$log"; then
     achei "O Weston carregou o libEGL.so errado (LD_LIBRARY_PATH global)." \
@@ -305,7 +375,7 @@ diagnosticar_log() {
   fi
   if grep -qiE 'weston|westonwrap|compositor|Failed to create|EGL|GLX|Could not connect to display' "$log"; then
     achei "Problema com Westonpack / video." \
-          "Confirme weston_pkg_0.2.squashfs em PortMaster/libs ou na pasta libs/ do port, e teste outro PORTLANS_WESTON_MODE no .sh."
+          "Confirme weston_pkg_0.2.squashfs em PortMaster/libs ou na pasta libs/ do port, e teste outro valor de WESTON_MODE no .sh (padrao: drm gl kiosk crusty_x11egl)."
   fi
   if grep -qiE 'mount: |squashfs' "$log"; then
     achei "Possivel falha ao montar o squashfs." \
@@ -353,37 +423,18 @@ corrigir_pasta() {
 
 
 # ----------------------------------------------------------------------------
-# Montar a base NW.js ARM64 + libs (so uma vez) - adaptado do clonar_nwjs.sh validado
+# Base: o NW.js e MANUAL (usuario escolhe e coloca); as libs sao automaticas.
 # ----------------------------------------------------------------------------
-montar_base() {
-  local ver tar url tmp ext
-  ver="${PORTLANS_NWJS_VER:-v0.120.0}"
-  tar="nwjs-${ver}-linux-arm64.tar.gz"
-  url="https://dl.nwjs.io/${ver}/${tar}"
-  echo "== Montando a base em: $PASTA_BASE_RUNTIME"
+garantir_libs() {
+  if [ -f "$PASTA_BASE_RUNTIME/libs/libnspr4.so" ]; then
+    echo "[BASE] libs/ ja existe, pulando."
+    return 0
+  fi
   if [ -n "${PREFIX:-}" ] && [[ "$PREFIX" == *com.termux* ]]; then
-    pkg install -y binutils zstd xz-utils tar python curl >/dev/null 2>&1 || true
+    pkg install -y binutils xz-utils tar python >/dev/null 2>&1 || true
   fi
   command -v ar >/dev/null 2>&1 || { echo "ERRO: 'ar' ausente (pkg install binutils)."; return 1; }
-  command -v curl >/dev/null 2>&1 || { echo "ERRO: curl ausente (pkg install curl)."; return 1; }
-  mkdir -p "$PASTA_BASE_RUNTIME"
-
-  if [ ! -f "$PASTA_BASE_RUNTIME/nwjs/nw" ]; then
-    tmp="$(mktemp -d "${TMPDIR:-/tmp}/portlans_nw_XXXXXX")"
-    echo "[BASE] Baixando NW.js $ver ARM64 (~150 MB)..."
-    curl -fL --progress-bar -o "$tmp/$tar" "$url" || { rm -rf "$tmp"; echo "ERRO: download falhou."; return 1; }
-    tar -xzf "$tmp/$tar" -C "$tmp"
-    ext="$(find "$tmp" -maxdepth 1 -type d -name 'nwjs-*' | head -n 1)"
-    rm -rf "$PASTA_BASE_RUNTIME/nwjs"; mkdir -p "$PASTA_BASE_RUNTIME/nwjs"
-    cp -rL "$ext/." "$PASTA_BASE_RUNTIME/nwjs/"
-    rm -rf "$tmp"
-    echo "[BASE] NW.js pronto."
-  else
-    echo "[BASE] nwjs/ ja existe, pulando download."
-  fi
-
-  if [ ! -f "$PASTA_BASE_RUNTIME/libs/libnspr4.so" ]; then
-    echo "[BASE] Resolvendo e baixando as bibliotecas Linux ARM64 (Debian Bookworm)..."
+  echo "[BASE] Resolvendo e baixando as bibliotecas Linux ARM64 (Debian Bookworm)..."
     python3 - "$PASTA_BASE_RUNTIME/libs" << 'PYEOF'
 import gzip, os, re, shutil, subprocess, sys, urllib.request
 from pathlib import Path
@@ -466,10 +517,22 @@ for root, _, fns in os.walk(ext):
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"[BASE] Concluido! {count} bibliotecas prontas.")
 PYEOF
-  else
-    echo "[BASE] libs/ ja existe, pulando."
+  echo "== libs/ prontas."
+}
+
+# O NW.js e escolhido e colocado pelo usuario (MANUAL). As libs sao baixadas.
+montar_base() {
+  echo "== Conferindo a base em: $PASTA_BASE_RUNTIME"
+  if [ ! -f "$PASTA_BASE_RUNTIME/nwjs/nw" ]; then
+    echo "ERRO: NW.js nao encontrado em \"$PASTA_BASE_RUNTIME/nwjs/nw\"."
+    echo "O NW.js e MANUAL: baixe o tar.gz oficial ARM64"
+    echo "  https://dl.nwjs.io/<versao>/nwjs-<versao>-linux-arm64.tar.gz"
+    echo "extraia e coloque a pasta 'nwjs/' (com o executavel 'nw') em:"
+    echo "  $PASTA_BASE_RUNTIME"
+    return 1
   fi
-  echo "== Base pronta. Agora use: portar-tyrano"
+  garantir_libs || return 1
+  echo "== Base pronta: NW.js (manual) + libs (automaticas)."
 }
 
 # ----------------------------------------------------------------------------
@@ -495,19 +558,43 @@ if [ "$OPT_APLICAR_LOG" -eq 1 ] || [ "$OPT_CORRIGIR" -eq 1 ]; then
   exit 0
 fi
 
-# Modo automatico: sem argumento, porta tudo que estiver na pasta 1
+# ----------------------------------------------------------------------------
+# Resolve a entrada: --entrada, caminho informado, ou o item da pasta 1.
+# O nome do port e sempre o informado pelo usuario (nunca inventado).
+# ----------------------------------------------------------------------------
+if [ -n "$OPT_ENTRADA" ]; then ENTRADA="$OPT_ENTRADA"; fi
 if [ -z "$ENTRADA" ]; then
-  achou_algo=0
+  itens=()
   shopt -s nullglob
   for item in "$PASTA_ENTRADA"/*; do
-    case "$(basename "$item")" in LEIA-ME.txt) continue ;; esac
-    achou_algo=1
-    echo ""; echo "######## Portando: $(basename "$item")"
-    bash "$0" "$item" "${OPTS_REPASSAR[@]}" || echo " [FALHOU] $(basename "$item") - veja o log na pasta 4."
+    case "$(basename "$item")" in LEIA-ME.txt|*.bak|*.tmp) continue ;; esac
+    itens+=("$item")
   done
   shopt -u nullglob
-  if [ "$achou_algo" -eq 0 ]; then echo "Nada na pasta 1. Coloque um APK ou pasta de jogo em: $PASTA_ENTRADA"; fi
-  exit 0
+  if [ "${#itens[@]}" -eq 1 ]; then
+    ENTRADA="${itens[0]}"
+  elif [ "${#itens[@]}" -gt 1 ]; then
+    if [ -n "$OPT_NOME" ]; then
+      alvo="$(printf '%s' "$OPT_NOME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/_/g')"
+      for item in "${itens[@]}"; do
+        base="$(basename "$item")"; base="${base%.*}"
+        cand="$(printf '%s' "$base" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/_/g')"
+        if [[ -n "$alvo" && ( "$cand" == *"$alvo"* || "$alvo" == *"$cand"* ) ]]; then
+          ENTRADA="$item"; break
+        fi
+      done
+    fi
+    if [ -z "$ENTRADA" ]; then
+      echo "ERRO: ha ${#itens[@]} itens na pasta 1."
+      echo "Deixe apenas o jogo desejado la ou use --entrada=caminho/do/apk_ou_pasta."
+      printf 'Itens encontrados:\n'
+      for item in "${itens[@]}"; do printf '  - %s\n' "$(basename "$item")"; done
+      exit 1
+    fi
+  else
+    echo "ERRO: pasta 1 vazia. Coloque o APK ou a pasta do jogo em: $PASTA_ENTRADA"
+    exit 1
+  fi
 fi
 
 # ----------------------------------------------------------------------------
@@ -585,24 +672,24 @@ def cmd_config(a):
     p = os.path.join(www, "data", "system", "Config.tjs")
     if os.path.isfile(p):
         t = open(p, encoding="utf-8", errors="ignore").read()
-        mw = re.search(r"^\s*;\s*scWidth\s+(\d+)", t, re.M)
-        mh = re.search(r"^\s*;\s*scHeight\s+(\d+)", t, re.M)
+        mw = re.search(r"^\s*;?\s*scWidth\s*=?\s*(\d+)", t, re.M)
+        mh = re.search(r"^\s*;?\s*scHeight\s*=?\s*(\d+)", t, re.M)
         if mw and mh:
             w, h = int(mw.group(1)), int(mh.group(1))
     print(w, h)
 
 def cmd_escala(a):
+    """Descobre a escala pela largura real do jogo.
+
+    Ordem: Config.tjs -> System.json -> package.json (somente se NAO for uma
+    casca ja gerada pelo PortLans, que sempre tem window.width=640).
+    """
     www = a[0]
     w = 0
-    pkg = os.path.join(www, "package.json")
-    if os.path.isfile(pkg):
-        try:
-            w = int(json.load(open(pkg, encoding="utf-8-sig")).get("window", {}).get("width") or 0)
-        except Exception:
-            w = 0
     cfg = os.path.join(www, "data", "system", "Config.tjs")
     if os.path.isfile(cfg):
-        m = re.search(r"scWidth\s*=?\s*(\d+)", open(cfg, encoding="utf-8", errors="ignore").read())
+        m = re.search(r"^\s*;?\s*scWidth\s*=?\s*(\d+)",
+                      open(cfg, encoding="utf-8", errors="ignore").read(), re.M)
         if m:
             w = int(m.group(1))
     if w <= 0:
@@ -610,6 +697,15 @@ def cmd_escala(a):
         if os.path.isfile(sj):
             try:
                 w = int(json.load(open(sj, encoding="utf-8-sig")).get("advanced", {}).get("screenWidth") or 816)
+            except Exception:
+                w = 0
+    if w <= 0:
+        pkg = os.path.join(www, "package.json")
+        if os.path.isfile(pkg):
+            try:
+                d = json.load(open(pkg, encoding="utf-8-sig"))
+                if d.get("inject-js-end") != "cordova.js":
+                    w = int(d.get("window", {}).get("width") or 0)
             except Exception:
                 w = 0
     if w > 0:
@@ -697,8 +793,6 @@ def cmd_caixa(a):
         for b, low in diverg:
             escritos = refs[low]
             reais = baixo[low]
-            if len(escritos - set(exato.keys())) != 1 and len(escritos) != 1:
-                pass
             if len(reais) != 1:
                 continue
             real = next(iter(reais))
@@ -768,16 +862,22 @@ etapa1_origem() {
   local bruto raiz n
   echo "[1/8] Lendo a origem: $ENTRADA"
   if [ -d "$ENTRADA" ]; then
-    NOME_BASE="$(basename "$ENTRADA")"
+    NOME_SUGERIDO="$(basename "$ENTRADA")"
   else
-    NOME_BASE="$(basename "$ENTRADA")"; NOME_BASE="${NOME_BASE%.*}"
+    NOME_SUGERIDO="$(basename "$ENTRADA")"; NOME_SUGERIDO="${NOME_SUGERIDO%.*}"
   fi
+  if ! NOME_BASE="$(pedir_nome "$NOME_SUGERIDO")"; then exit 1; fi
   NOME_LIMPO="$(py nome "$NOME_BASE")"
   DEST_DIR="$BASE_PORTS/$NOME_LIMPO"
   GAME_WWW="$DEST_DIR/www"
 
   if [ -e "$DEST_DIR" ]; then
     echo "      Ja existe um port com esse nome; ele sera refeito do zero."
+    if [ -d "$DEST_DIR/userdata" ]; then
+      echo "      Saves preservados (userdata/) antes de refazer o port."
+      mkdir -p "$WORK/userdata_anterior"
+      cp -a "$DEST_DIR/userdata/." "$WORK/userdata_anterior/" 2>/dev/null || true
+    fi
     rm -rf "$DEST_DIR"
   fi
   rm -f "$BASE_PORTS/$NOME_LIMPO.sh"
@@ -811,7 +911,7 @@ PY2
 
   if [ -f "$raiz/js/rpg_core.js" ] || [ -f "$raiz/js/rmmz_core.js" ]; then
     if [ "${PORTLANS_FORCAR:-0}" != "1" ]; then
-      echo "ERRO: isto e um jogo RPG Maker. Use o PortLans-RPGMAKER-MV-MZ (ou PORTLANS_FORCAR=1)."
+      echo "ERRO: este projeto e RPG Maker, nao TyranoScript. Use a ferramenta correta (ou PORTLANS_FORCAR=1)."
       exit 1
     fi
   fi
@@ -852,9 +952,13 @@ etapa3_casca() {
   else
     echo "      Config.tjs sem scWidth/scHeight: o cordova.js vai ler o tamanho em tempo de execucao."
   fi
-  if [ -n "$OPT_ESCALA" ] && [[ "$OPT_ESCALA" =~ ^[0-9]*\.?[0-9]+$ ]]; then
+  if [ -n "$OPT_ESCALA" ] && [[ "$OPT_ESCALA" =~ ^[0-9]*\.?[0-9]+$ ]] && \
+     awk -v e="$OPT_ESCALA" 'BEGIN { exit !(e >= 0.4 && e <= 2.0) }'; then
     ESCALA="$OPT_ESCALA"
   else
+    if [ -n "$OPT_ESCALA" ]; then
+      echo "      [AVISO] --escala=$OPT_ESCALA invalido (use entre 0.4 e 2.0). Calculando automaticamente..."
+    fi
     ESCALA="$(py escala "$GAME_WWW")"
   fi
   echo "      Escala do Chromium (640 / largura do jogo): $ESCALA  (mude com --escala=N)"
@@ -986,7 +1090,7 @@ etapa4_audio() {
     fi
   done < <(find "$GAME_WWW" \( -iname '*.m4a' -o -iname '*.aac' \) -type f -print0)
   if [ "$n" -gt 0 ]; then
-    find "$GAME_WWW/data" "$GAME_WWW/index.html" -type f \( -name '*.ks' -o -name '*.json' -o -name '*.js' -o -name '*.tjs' -o -name '*.html' -o -name '*.css' \) \
+    find "$GAME_WWW" -type f \( -name '*.ks' -o -name '*.json' -o -name '*.js' -o -name '*.tjs' -o -name '*.html' -o -name '*.css' \) \
       -exec sed -i -E 's/\.(m4a|M4A|aac|AAC)([^A-Za-z0-9_])/.ogg\2/g' {} + 2>/dev/null || true
   fi
   echo "      $n arquivo(s) convertido(s)."
@@ -1009,17 +1113,20 @@ etapa5_caixa() {
 # [6/8] Base NW.js + Westonpack
 # ----------------------------------------------------------------------------
 etapa6_base() {
-  echo "[6/8] Copiando a base ARM64 (nwjs/ + libs/) da pasta 3..."
-  if [ -f "$PASTA_BASE_RUNTIME/nwjs/nw" ] && [ -d "$PASTA_BASE_RUNTIME/libs" ]; then
-    cp -a "$PASTA_BASE_RUNTIME/nwjs" "$DEST_DIR/nwjs"
-    cp -a "$PASTA_BASE_RUNTIME/libs" "$DEST_DIR/libs"
-    chmod +x "$DEST_DIR/nwjs/nw" 2>/dev/null || true
-    mkdir -p "$DEST_DIR/userdata"
-    echo "      Base copiada para o port."
-  else
-    echo "      [AVISO] Base nao encontrada em \"$PASTA_BASE_RUNTIME\" (precisa de nwjs/nw e libs/)."
-    echo "      Rode uma vez: portlans-tyrano --montar-base   e depois gere o port de novo."
+  echo "[6/8] Preparando a base ARM64 (NW.js manual + libs automaticas)..."
+  if ! montar_base; then
+    echo "ERRO: base incompleta. O port nao sai pronto de primeira."
+    exit 1
   fi
+  cp -a "$PASTA_BASE_RUNTIME/nwjs" "$DEST_DIR/nwjs"
+  cp -a "$PASTA_BASE_RUNTIME/libs" "$DEST_DIR/libs"
+  chmod +x "$DEST_DIR/nwjs/nw" 2>/dev/null || true
+  mkdir -p "$DEST_DIR/userdata"
+  if [ -d "$WORK/userdata_anterior" ]; then
+    cp -a "$WORK/userdata_anterior/." "$DEST_DIR/userdata/" 2>/dev/null || true
+    echo "      Saves restaurados para userdata/."
+  fi
+  echo "      Base copiada para o port (nwjs/ + libs/)."
 }
 
 # ----------------------------------------------------------------------------
@@ -1029,23 +1136,21 @@ etapa7_lancador() {
   local SH_FILE="$BASE_PORTS/$NOME_LIMPO.sh"
   echo "[7/8] Gerando game.gptk e $NOME_LIMPO.sh (Unix LF)..."
   cat > "$DEST_DIR/game.gptk" << 'GPTKEOF'
-# PortLans TyranoScript - D-Pad vira mouse (RG35XX sem analogicos)
+# PortLans TyranoScript - D-Pad controla o mouse (console sem analogico)
+# Tem que ficar DENTRO da pasta do jogo: roms/ports/<jogo>/game.gptk
 up = mouse_movement_up
-down = mouse_movement_down
-left = mouse_movement_left
-right = mouse_movement_right
+dpad_mouse_step = 10
 a = mouse_left
 b = mouse_right
 x = space
 y = enter
-l1 = ctrl
+l1 = mouse_left
 l2 = mouse_slow
 r1 = mouse_left
-r2 = pageup
+r2 = enter
 start = enter
 select = esc
-mouse_scale = 768
-mouse_slow_scale = 25
+mouse_slow_scale = 35
 mouse_delay = 16
 GPTKEOF
 
@@ -1054,6 +1159,7 @@ GPTKEOF
     printf '# Gerado pelo PortLans TyranoScript v%s - port de USO PESSOAL (copia propria). Nao distribuir; nao submeter ao PortMaster.\n' "$PORTLANS_VERSAO"
     printf 'GAME_NAME=%q\n' "$NOME_LIMPO"
     printf 'ESCALA=%q\n' "$ESCALA"
+    printf 'WESTON_MODE=%q\n' "${PORTLANS_WESTON_MODE:-drm gl kiosk crusty_x11egl}"
     cat << 'SHEOF'
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
@@ -1067,6 +1173,10 @@ else
   controlfolder="/roms/ports/PortMaster"
 fi
 
+if [ ! -f "$controlfolder/control.txt" ]; then
+  echo "ERRO: $controlfolder/control.txt nao encontrado."
+  exit 1
+fi
 source "$controlfolder/control.txt"
 [ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
 get_controls
@@ -1080,6 +1190,34 @@ export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 
 weston_dir=/tmp/weston_pkg
 PERFIL="/tmp/${GAME_NAME}_userdata"
+GPTOKEYB_PID=""
+
+# Saida unica: salva o perfil, mata gptokeyb/weston e devolve o video ao menu.
+# O trap tambem roda em erro/CTRL+C, entao o save nao depende de Select+Start.
+finalizar() {
+  local rc=$?
+  trap - EXIT
+  if [ -d "$PERFIL" ]; then
+    rm -f "$PERFIL"/Singleton* 2>/dev/null || true
+    rm -rf "$PERFIL/Default/Cache" "$PERFIL/Default/Code Cache" \
+           "$PERFIL/Default/GPUCache" "$PERFIL/ShaderCache" "$PERFIL/GrShaderCache" 2>/dev/null || true
+    mkdir -p "$GAMEDIR/userdata"
+    cp -rL "$PERFIL/." "$GAMEDIR/userdata/" 2>/dev/null || true
+    sync
+    rm -rf "$PERFIL"
+  fi
+  [ -n "$GPTOKEYB_PID" ] && kill "$GPTOKEYB_PID" 2>/dev/null || true
+  $ESUDO killall -9 wp_weston seatd 2>/dev/null || true
+  $ESUDO umount "$weston_dir" 2>/dev/null || true
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import fcntl, os; fd=os.open("/dev/tty1", os.O_RDWR); fcntl.ioctl(fd, 0x4B3A, 0x00); os.close(fd)' 2>/dev/null || true
+  fi
+  if command -v pm_finish >/dev/null 2>&1; then pm_finish; fi
+  return "$rc"
+}
+trap finalizar EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Localiza o squashfs do Westonpack (PortMaster -> port)
 weston_sq=""
@@ -1093,12 +1231,10 @@ for _cand in \
 done
 if [ -z "$weston_sq" ]; then
   echo "ERRO: weston_pkg_0.2.squashfs nao encontrado (PortMaster/libs ou libs/ do port)."
-  pm_finish 2>/dev/null || true
   exit 1
 fi
 if [ ! -f "$GAMEDIR/nwjs/nw" ]; then
-  echo "ERRO: $GAMEDIR/nwjs/nw ausente. Rode 'portlans-tyrano --montar-base' no Termux e gere o port de novo."
-  pm_finish 2>/dev/null || true
+  echo "ERRO: $GAMEDIR/nwjs/nw ausente. Coloque o NW.js ARM64 manualmente na pasta 3 do PortLans e gere o port de novo."
   exit 1
 fi
 
@@ -1106,7 +1242,6 @@ $ESUDO mkdir -p "$weston_dir"
 $ESUDO umount "$weston_dir" 2>/dev/null || true
 if ! $ESUDO mount "$weston_sq" "$weston_dir"; then
   echo "ERRO: falha ao montar $weston_sq em $weston_dir."
-  pm_finish 2>/dev/null || true
   exit 1
 fi
 
@@ -1119,37 +1254,35 @@ rm -f "$PERFIL"/Singleton* 2>/dev/null || true
 chmod +x "$GAMEDIR/nwjs/nw" 2>/dev/null || true
 
 $GPTOKEYB "nw" -c "$GAMEDIR/game.gptk" &
-pm_platform_helper "$GAMEDIR/nwjs/nw"
+GPTOKEYB_PID=$!
+if command -v pm_platform_helper >/dev/null 2>&1; then
+  pm_platform_helper "$GAMEDIR/nwjs/nw"
+fi
 
 # westonwrap.sh exige EXATAMENTE 4 parametros antes do jogo: backend renderer shell gl_option.
+# WESTON_MODE pode ser alterado no .sh sem editar esta linha.
+read -r -a _wm <<< "$WESTON_MODE"
+if [ "${#_wm[@]}" -ne 4 ]; then _wm=(drm gl kiosk crusty_x11egl); fi
+
 # O LD_LIBRARY_PATH vai SO no 'env ... nw' (global quebraria o libEGL do Weston).
-$ESUDO env CRUSTY_BLOCK_INPUT=1 $weston_dir/westonwrap.sh drm gl kiosk "" \
-  env LD_LIBRARY_PATH="$GAMEDIR/libs:$GAMEDIR/nwjs/lib" \
+$ESUDO env CRUSTY_BLOCK_INPUT=1 CRUSTY_FPS=1 "$weston_dir/westonwrap.sh" "${_wm[@]}" \
+  env -u DBUS_SESSION_BUS_ADDRESS LD_LIBRARY_PATH="$GAMEDIR/libs:$GAMEDIR/nwjs/lib" \
   "$GAMEDIR/nwjs/nw" \
-  --no-sandbox \
-  --disable-gpu \
-  --disable-gpu-compositing \
+  --use-gl=egl --no-sandbox \
   --disable-dev-shm-usage \
   --autoplay-policy=no-user-gesture-required \
+  --enable-logging=stderr \
   --force-device-scale-factor="$ESCALA" \
   --js-flags="--max-old-space-size=${PORTLANS_V8_MB:-256}" \
   --user-data-dir="$PERFIL" \
   "$GAMEDIR/www"
 
-# Devolve os saves ao cartao SD (sem caches pesados)
-rm -f "$PERFIL"/Singleton* 2>/dev/null || true
-rm -rf "$PERFIL/Default/Cache" "$PERFIL/Default/Code Cache" "$PERFIL/Default/GPUCache" "$PERFIL/ShaderCache" "$PERFIL/GrShaderCache" 2>/dev/null || true
-cp -rL "$PERFIL/." "$GAMEDIR/userdata/" 2>/dev/null || true
-rm -rf "$PERFIL"
-sync
-
-# Limpeza de emergencia: devolve o video ao menu do Knulli
-$ESUDO killall -9 wp_weston seatd 2>/dev/null || true
-$ESUDO umount "$weston_dir" 2>/dev/null || true
-python3 -c 'import fcntl, os; fd=os.open("/dev/tty1", os.O_RDWR); fcntl.ioctl(fd, 0x4B3A, 0x00); os.close(fd)' 2>/dev/null || true
-pm_finish
+exit 0
 SHEOF
   } > "$SH_FILE"
+
+  # --enable-logging=stderr ja vai no launcher: o console do jogo sempre aparece
+  # no log.txt (e o [PortLans-diag], quando usado, tambem).
 
   sed -i 's/\r$//' "$SH_FILE"
   chmod +x "$SH_FILE"
@@ -1173,9 +1306,18 @@ etapa8_auditoria() {
   if bash -n "$SH_FILE" 2>/dev/null; then echo " [OK] Sintaxe do lancador validada."; else echo " [ERRO] Falha de sintaxe em $SH_FILE"; fi
   if grep -q $'\r' "$SH_FILE"; then echo " [ERRO] Lancador contem CRLF."; fi
   py auditoria "$GAME_WWW"
-  if [ ! -f "$DEST_DIR/nwjs/nw" ]; then echo " [LEMBRETE] Falta nwjs/nw e libs/ no port: rode portlans-tyrano --montar-base e gere de novo."; fi
-  echo " [INFO] Pacote completo (com nwjs + libs): $(du -sm "$DEST_DIR" | awk '{print $1}') MB"
-  echo " >> PRONTO: copie para roms/ports/ do aparelho: \"$DEST_DIR\" e \"$SH_FILE\""
+  if [ ! -f "$DEST_DIR/nwjs/nw" ] || [ ! -d "$DEST_DIR/libs" ]; then
+    echo " [ERRO] O port NAO ficou completo (falta nwjs/nw ou libs/)."
+  else
+    echo " [OK] Port completo: nwjs/ (que voce colocou) + libs/ (baixadas automaticamente)."
+  fi
+  echo " [INFO] Tamanho do port: $(du -sm "$DEST_DIR" | awk '{print $1}') MB"
+  echo " >> PRONTO: copie a PASTA AMARELA \"$DEST_DIR\" e o launcher \"$SH_FILE\" para roms/ports/."
+  echo " >> Dentro da pasta do port ja esta o game.gptk (cruzinha = mouse; A = clique)."
+  echo " >> DESEMPENHO ESPERADO neste hardware (1 GB, Xwayland em software):"
+  echo "      LISO    - abre e roda com fluidez (projetos leves)."
+  echo "      MEDIANO - abre e da para jogar, com pausas em trocas de cena."
+  echo "      TRAVADO - nao abre, tela preta ou fecha sozinho (assets muito pesados)."
   echo " >> Se travar: copie o log.txt da pasta do jogo para \"$PASTA_CORRECAO\" e digite: correcao-tyrano"
   echo "=================================================================="
 }

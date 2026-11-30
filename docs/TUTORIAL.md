@@ -1,126 +1,170 @@
-# Tutorial — PortLans TyranoScript / NW.js (`0.1-beta`)
+# Tutorial completo — PortLans TyranoScript 1.0
 
-Para quem nunca fez port. Cada passo diz **o que fazer** e **o que você deve ver**. Lembrete: o port é de **uso pessoal**, a partir da **sua cópia** da visual novel.
+Este tutorial é para quem nunca programou. Siga na ordem. Cada passo diz **o que fazer**, **o que você deve ver** e **o que não fazer**.
 
 ---
 
 ## Parte 1 — Preparar o celular (uma vez)
 
-1. Instale o **Termux** pelo **F-Droid**.
-2. No Termux:
+1. Instale o **Termux pelo F-Droid** (f-droid.org). A versão da Play Store costuma ser antiga.
+2. Abra o Termux e rode:
    ```sh
-   pkg install -y git
-   git clone https://github.com/yuki-bits/PortLans-TyranoScript
-   cd PortLans-TyranoScript
-   bash instalar.sh
+   pkg update -y && pkg upgrade -y
+   pkg install -y git python curl ffmpeg
    ```
-   Toque em **Permitir** quando pedir acesso ao armazenamento. *Você deve ver:* "Instalacao concluida!".
-3. Confira:
+   - `git`: baixa e atualiza o PortLans.
+   - `python`: gera a casca e lê os arquivos do projeto.
+   - `curl`: atualiza o script.
+   - `ffmpeg`: converte `.m4a` para `.ogg` quando você usa `--audio-ogg`.
+3. Dê permissão de armazenamento:
    ```sh
-   portlans-tyrano --verificar
+   termux-setup-storage
    ```
-   *Você deve ver:* linhas `[OK]`. O que estiver `[FALTA]` tem o comando para instalar ao lado.
+   Toque em **Permitir**. Sem isso, o PortLans não vê seus arquivos.
 
-## Parte 2 — Montar a base (uma vez)
+---
+
+## Parte 2 — Instalar o PortLans
 
 ```sh
-portlans-tyrano --montar-base
+git clone https://github.com/yuki-bits/PortLans-TyranoScript
+cd PortLans-TyranoScript
+bash instalar.sh
+PortLansTyranoScript --verificar
 ```
 
-Baixa o **NW.js ARM64** e resolve ~282 bibliotecas do Debian Bookworm. Pode demorar alguns minutos; use Wi-Fi. *Você deve ver:* "Concluido! N bibliotecas prontas" e as pastas `nwjs/` e `libs/` dentro de `PortLans-Tyrano/3 - Base NWjs e Westonpack/`.
+- **Você deve ver:** mensagem de instalação concluída e linhas `[OK]` na verificação.
+- Se algo aparecer como `[FALTA]`, o próprio comando mostra o `pkg install ...` correspondente.
+- **Não faça:** não apague a pasta do repositório se quiser atualizar depois com `git pull`.
 
-Se você já tem `nwjs/` e `libs/` prontas de um port anterior, apenas copie as duas pastas para lá.
+---
 
-## Parte 3 — Portar uma visual novel
+## Parte 3 — Colocar o NW.js (manual)
 
-1. Coloque o **APK**, o **ZIP** ou a **pasta** da visual novel em `1 - Coloque seu APK ou jogo aqui`.
-2. No Termux:
-   ```sh
-   portar-tyrano
+O PortLans decidiu deixar essa escolha com você. Ele **não baixa e não escolhe versão**.
+
+1. Baixe o tar.gz oficial ARM64 em `https://dl.nwjs.io/<versao>/nwjs-<versao>-linux-arm64.tar.gz`.
+2. Extraia.
+3. Coloque a pasta `nwjs/` — aquela que contém o executável `nw` e a pasta `lib/` — em:
    ```
-3. O log mostra 8 etapas: origem → limpeza → casca → áudio → maiúsculas/minúsculas → base → lançador → auditoria. *Você deve ver:* `>> PRONTO` e, em `2 - Jogos portados`, a pasta do port e o `NomeDoProjeto.sh`.
+   /storage/emulated/0/PortLans-Tyrano/3 - Base NWjs e Westonpack/nwjs/
+   ```
+4. Rode uma vez:
+   ```sh
+   PortLansTyranoScript --montar-base
+   ```
+   Isso confere o `nw` e baixa as ~282 bibliotecas ARM64 automaticamente.
 
-Opções úteis (depois do nome, ou use `portlans-tyrano <caminho> <opções>`):
+**Você deve ver:** `Base pronta: NW.js (manual) + libs (automaticas).`
 
-| Opção | Quando usar |
+> Se o `nw` não estiver lá, o script para e explica. Ele não inventa versão nem substitui o seu NW.js.
+
+---
+
+## Parte 4 — Gerar o port
+
+1. Copie **seu** APK, ZIP ou pasta de projeto para:
+   ```
+   /storage/emulated/0/PortLans-Tyrano/1 - Coloque seu APK ou jogo aqui
+   ```
+2. No Termux, digite **somente** o comando com o nome que você quer:
+   ```sh
+   PortLansTyranoScript "Nome do Jogo"
+   ```
+3. As 8 etapas aparecem no log:
+   1. origem
+   2. limpeza
+   3. casca (`package.json`, `cordova.js`, CSS)
+   4. áudio (opcional)
+   5. caixa (MAIÚSCULO/minúsculo)
+   6. base (`nwjs/` + `libs/`)
+   7. launcher e `game.gptk`
+   8. auditoria
+4. **Você deve ver:** `>> PRONTO` e, em `2 - Jogos portados`, a **pasta amarela** com o nome informado e o arquivo `.sh` com o mesmo nome.
+
+### E se houver mais de um item na pasta 1?
+
+O script avisa e lista os itens. Deixe apenas o projeto desejado na pasta 1 ou informe o caminho:
+
+```sh
+PortLansTyranoScript "Nome do Jogo" --entrada=/storage/emulated/0/PortLans-Tyrano/1\ -\ Coloque\ seu\ APK\ ou\ jogo\ aqui/meu-apk.apk
+```
+
+---
+
+## Parte 5 — Levar para o console
+
+1. Copie **a pasta amarela e o `.sh`** para `roms/ports/` do cartão SD (em geral `/userdata/roms/ports/`).
+2. Mescle com o que já existe. **Não apague `userdata/`** — são os seus saves.
+3. No Knulli, atualize a lista de jogos e abra o port pelo menu **Ports**.
+4. Aguarde o carregamento — pode levar alguns segundos.
+5. Para sair, aperte **Select + Start**. Isso salva o progresso de volta no cartão.
+
+### Controles
+
+| Botão | Ação |
 |---|---|
-| `--escala=0.5` | A tela ficou grande/pequena demais. A conta é 640 ÷ largura do projeto. |
-| `--esticar` | Quer preencher a tela sem faixas pretas (experimental). |
-| `--ajustar-caixa` | O log diz que não acha arquivos (maiúsculas/minúsculas). |
-| `--audio-ogg` | Os sons `.m4a` não tocam. |
-| `--diag` | Quer FPS e memória no log. |
+| D-pad | Move o cursor |
+| A | Clique esquerdo / avança |
+| B | Clique direito |
+| L1 / R1 | Clique esquerdo |
+| L2 | Cursor lento |
+| Start | Enter |
+| Select | Esc |
 
-## Parte 4 — Levar para o console
-
-1. Copie **a pasta do port e o arquivo `.sh`** para `roms/ports/` do cartão SD.
-2. No console, atualize a lista de jogos e abra o port em *Ports*.
-3. Aguarde **15 a 20 segundos** de tela preta no início.
-4. Para sair, aperte **Select + Start** (isso salva o progresso no cartão SD).
-
-Controles padrão: D-pad move o cursor, `A` clique esquerdo, `B` clique direito, `L2` segura para cursor lento, `L1` = Ctrl (pular texto), `Start` = Enter, `Select` = Esc.
-
-## Parte 5 — Se travar
-
-1. Pegue `log.txt` dentro da pasta do port (no SD) e coloque em `5 - Correcao de jogo`.
-2. No Termux: `correcao-tyrano`.
-3. Abra `6 - Correcoes prontas/<nome>/DIAGNOSTICO.txt`.
-
-O diagnóstico reconhece os problemas descritos na Parte 7. Ele **não** altera os arquivos sozinho: depois de ler, gere o port de novo com a opção indicada.
+O console não tem analógico: o `game.gptk` transforma a cruzinha em mouse.
 
 ---
 
-## Parte 6 — Como o lançador `.sh` funciona (por baixo dos panos)
+## Parte 6 — Entender o que o script fez
 
-1. **Acha o PortMaster** e carrega `control.txt` (isso define `$ESUDO`, `$GPTOKEYB`, `$directory`…).
-2. **Grava tudo em `log.txt`** dentro da pasta do port.
-3. **Monta o Westonpack** (`weston_pkg_0.2.squashfs`) em `/tmp/weston_pkg`. O Westonpack é o "compositor" que dá uma janela gráfica para o NW.js.
-4. **Copia `userdata/` para `/tmp/<nome>_userdata`** (RAM), para o Chromium criar seus arquivos de trava sem erro.
-5. **Liga o `gptokeyb`**, que traduz botões em mouse/teclado usando o `game.gptk`.
-6. **Roda o port**:
-   `westonwrap.sh drm gl kiosk "" env LD_LIBRARY_PATH=… nw --no-sandbox … www/`
-   - `drm gl kiosk ""` são os **4 parâmetros** obrigatórios do westonwrap.
-   - O `LD_LIBRARY_PATH` vai **só** dentro do `env … nw`.
-   - `--js-flags="--max-old-space-size=256"` limita a memória do JavaScript.
-7. **Ao sair**, copia o perfil de volta para `userdata/` no SD, desmonta o Westonpack, mata `wp_weston` e `seatd` e devolve o vídeo ao menu.
+Leia **[COMO-FUNCIONA.md](COMO-FUNCIONA.md)**. Em resumo:
 
-### O que é o `cordova.js`?
-
-APKs feitos em TyranoScript ficam esperando o evento `deviceready` do Android. O PortLans cria um `cordova.js` que finge ser o Cordova, dispara `deviceready` e cobre as chamadas mais comuns (`navigator.app`, `device`, `StatusBar`…). O `package.json` também aponta `inject-js-end` para ele, para funcionar mesmo que o `index.html` da versão de PC não o chame (o script se protege para não rodar duas vezes).
+- o APK é só um ZIP: o script pega `assets/www/`;
+- o `cordova.js` finge ser o Android e dispara `deviceready`, para a tela não ficar preta;
+- o `--force-device-scale-factor` encaixa a resolução do projeto na tela 640×480;
+- as libs do Debian são necessárias porque o console não traz bibliotecas de navegador;
+- o perfil do Chromium fica em RAM porque cartões FAT32/exFAT não suportam `SingletonLock`.
 
 ---
 
-## Parte 7 — Diário de engenharia: os 6 problemas do primeiro port
+## Parte 7 — Se travar
 
-Registrados durante os testes iniciais com uma visual novel em TyranoScript (RG35XX 2024, Knulli, 1 GB de RAM, sem analógicos). O motor escolhido foi o **NW.js oficial ARM64** (`v0.120.0`), depois de descartar o `pmjs` por faltar suporte a APIs de navegador que o TyranoScript usa.
+1. Copie o `log.txt` da pasta do port no console para o celular.
+2. Coloque em `5 - Correcao de jogo (coloque os logs aqui)`.
+3. Rode:
+   ```sh
+   correcao-tyrano
+   ```
+4. Leia o resultado em `6 - Correcoes prontas (pegue aqui, por jogo)`.
+5. Gere o port de novo com a opção indicada no diagnóstico.
 
-| # | Sintoma no log | Causa | Solução |
-|---|---|---|---|
-| 1 | `Unknown GL option …/nw` e `Exit code 127` | O `westonwrap.sh` exige **4 parâmetros** antes do executável; com 3, ele leu o `nw` como opção gráfica | Sempre `drm gl kiosk ""` |
-| 2 | `Failed to init output pixman state`, tela preta/congelada | No H700 o Westonpack usa CrustyGBM (janela SDL2 OpenGL ES) e rejeita software (`pixman`); ao abortar, o `seatd` prendia o terminal | `drm gl kiosk ""` + limpeza `killall -9 wp_weston seatd` e `ioctl 0x4B3A` no `/dev/tty1` |
-| 3 | `error while loading shared libraries: libnspr4.so` | O Knulli não tem bibliotecas de navegador (NSPR, NSS, GTK-3, X11…) | Pasta `libs/` com ~282 libs do Debian Bookworm, com *symlinks* convertidos em arquivos reais (exFAT/FAT32 e Android não guardam symlink); `libc6`, `libstdc++6`, `libgcc-s1` ficam de fora |
-| 4 | `Can't load EGL/GL library on window creation` | `LD_LIBRARY_PATH` global fez o Weston carregar o `libEGL.so` do NW.js em vez do driver Mali | `LD_LIBRARY_PATH` só no `env … nw` |
-| 5 | `Failed to create …/SingletonLock: Function not implemented (38)` | exFAT/FAT32 não suportam o symlink que o Chromium usa para travar o perfil | Perfil em `/tmp` (RAM) e cópia dos saves de volta ao sair |
-| 6 | Tela travada esperando `deviceready`; resolução maior que 640×480; pouca RAM | APK espera Cordova; painel 4:3 pequeno; 1 GB | `cordova.js` shim; `--force-device-scale-factor`; `--max-old-space-size=256`, `--disable-gpu`, `--disable-gpu-compositing`, `--disable-dev-shm-usage` |
-
-Escalas de exemplo: 1280×720 → 0,5 · 960×640 → 0,67 · 816×624 → 0,78 · 640×480 → 1,0.
+Veja **[CORRECAO-AUTOMATICA.md](CORRECAO-AUTOMATICA.md)** para entender o que cada mensagem significa.
 
 ---
 
-## Parte 8 — Maiúsculas e minúsculas
+## Parte 8 — Desempenho esperado
 
-Cartões exFAT/FAT32 não diferenciam `BG01.png` de `bg01.png`; partições ext4 diferenciam. Se o port funciona no cartão mas não em outro sistema de arquivos, ou o log mostra `ERR_FILE_NOT_FOUND`, gere de novo com `--ajustar-caixa`: o PortLans renomeia o **arquivo** para a mesma grafia que o `.ks` usa (só quando é seguro e sem ambiguidade).
+| Classe | O que você vê | O que fazer |
+|---|---|---|
+| **Liso** | Abre e navega bem | Nada |
+| **Mediano** | Abre, mas com pausas e cursor com atraso | Normal neste hardware; use `--diag` para medir |
+| **Travado** | Não abre, tela preta ou fecha sozinho | Rode a correção por log; tente `--audio-ogg` / `--ajustar-caixa` |
+
+O limite vem do **Xwayland em software** no H700/R36S. Trocar a versão do NW.js não transforma "mediano" em "liso".
 
 ---
 
 ## Parte 9 — Perguntas rápidas
 
-**Preciso do PC?** Não. Tudo roda no Termux.
+**Preciso de PC?** Não. Tudo roda no Termux.
 
-**Cada port tem ~650 MB?** Sim, por enquanto (na `0.1-beta`) cada port leva `nwjs/` e `libs/` junto. Compartilhar a base entre ports é uma melhoria planejada.
+**O script baixa o jogo?** Não. Você fornece a sua cópia.
 
-**O cursor está lento/rápido demais?** Ajuste `mouse_scale` e `mouse_slow_scale` no `game.gptk` do port.
+**O script escolhe o NW.js?** Não. Você coloca o `nwjs/` na pasta 3.
 
-**A tela fica com faixas pretas.** Normal quando a visual novel não é 4:3. Teste `--esticar` e relate o resultado.
+**Posso compartilhar o port?** Não. Ele é para o seu aparelho, a partir da sua cópia.
 
-**Posso compartilhar meu port?** Não. Ele é para o seu aparelho, a partir da sua cópia.
+**Por que o cursor atrasa?** Porque o console não tem analógico e o Xwayland roda em software. Ajuste `dpad_mouse_step` no `game.gptk` se quiser mudar a velocidade.
 
+**Por que faixas pretas?** A resolução lógica do projeto não é 4:3. Use `--sem-esticar` se preferir manter a proporção original.
