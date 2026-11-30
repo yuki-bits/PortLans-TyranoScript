@@ -2,6 +2,10 @@
 
 Este tutorial é para quem nunca programou. Siga na ordem. Cada passo diz **o que fazer**, **o que você deve ver** e **o que não fazer**.
 
+> **Baixe sempre a versão mais recente:** [Release mais nova](https://github.com/yuki-bits/PortLans-TyranoScript/releases/latest).
+> As releases antigas ficam no histórico só como registro. Não baixe delas: podem faltar correções e proteções da versão atual.
+> Se você chegou aqui por um link antigo, ignore a versão antiga e use o link acima.
+
 ---
 
 ## Parte 1 — Preparar o celular (uma vez)
@@ -33,6 +37,7 @@ bash instalar.sh
 PortLansTyranoScript --verificar
 ```
 
+- Se preferir baixar um pacote em vez do `git clone`, use **somente** a [release mais recente](https://github.com/yuki-bits/PortLans-TyranoScript/releases/latest). Na lista de releases, escolha sempre a primeira — as antigas não têm os ajustes atuais.
 - **Você deve ver:** mensagem de instalação concluída e linhas `[OK]` na verificação.
 - Se algo aparecer como `[FALTA]`, o próprio comando mostra o `pkg install ...` correspondente.
 - **Não faça:** não apague a pasta do repositório se quiser atualizar depois com `git pull`.
@@ -158,6 +163,8 @@ O limite vem do **Xwayland em software** no H700/R36S. Trocar a versão do NW.js
 ## Parte 9 — Perguntas rápidas
 
 **Preciso de PC?** Não. Tudo roda no Termux.
+
+**Posso baixar uma release antiga?** Não. Use sempre a [mais recente](https://github.com/yuki-bits/PortLans-TyranoScript/releases/latest). As antigas ficam no histórico e não têm as correções atuais.
 
 **O script baixa o jogo?** Não. Você fornece a sua cópia.
 
