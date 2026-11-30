@@ -9,7 +9,7 @@
 - **Launcher GPU definitivo:** `drm gl kiosk crusty_x11egl`, `--use-gl=egl`, sem `--disable-gpu`, `env -u DBUS_SESSION_BUS_ADDRESS`, `CRUSTY_FPS=1`, `--enable-logging=stderr`.
 - **Saves preservados:** perfil do Chromium em `/tmp`, `userdata/` restaurado por trap na saída e preservado ao refazer um port.
 - **Controles sem analógico:** `game.gptk` dentro da pasta do port — D-pad move o cursor, A clica, Start Enter, Select Esc.
-- **Aviso de desempenho:** o port impresso no log classifica o resultado esperado em **liso / mediano / travado** e explica o limite do Xwayland em software.
+- **Aviso de desempenho:** o port impresso no log classifica o resultado esperado em **liso / mediano / travado** e explica o limite do Xwayland em software. O teto medido em projeto pesado (média ~22 FPS, headless sem imagem) está registrado em `COMPATIBILIDADE.md` e `KNOWN_ISSUES.md`, sem nome de título.
 - **Documentação wiki reestruturada:** Tutorial, Como funciona, Instalação, Correção por log, Compatibilidade, Known Issues, Roadmap, Contribuindo e Segurança.
 - **Regras do repositório:** nenhum nome de projeto específico em código, mensagens, documentação ou testes.
 

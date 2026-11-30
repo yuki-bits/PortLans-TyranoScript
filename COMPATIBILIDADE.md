@@ -39,9 +39,9 @@ Campos obrigatórios:
 
 | Tipo de projeto | Aparelho | Sistema | PortLans | NW.js | Resultado | Observação |
 |---|---|---|---|---|---|---|
-| A preencher | A preencher | A preencher | 1.0 | A preencher | A preencher | A preencher |
+| Visual novel com CGs grandes e trilha longa | RG35XX Plus (H700, 1 GB, 640×480) | Knulli scarab + Westonpack 0.2.7.1 | 1.0 | v0.120.0 | **mediano** | Xwayland caiu para software (`glamor ... not available`). Média ~22 FPS, mediana ~17, pico ~57 e queda a ~1 ao carregar cena. Sem imagem no modo headless (~44 FPS), por isso ele não é usado. Título omitido por política desta wiki. |
 
-> A tabela começa vazia de propósito. O projeto é uma wiki: o objetivo é você aprender a observar e relatar, não receber uma lista pronta.
+> O primeiro relato é de teste real feito pelo mantenedor em projeto pesado — e define o **teto conhecido** deste hardware. Os próximos podem ser seus. A wiki registra **tipos de projeto**, nunca nomes de títulos: o objetivo é você aprender a observar e relatar.
 
 ## Legenda
 

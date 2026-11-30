@@ -83,6 +83,8 @@ O gargalo deste tipo de projeto no H700 não é a velocidade do processador e si
 | **Mediano** | Abre e dá para jogar, mas com pausas em trocas de cena e cursor com atraso | Xwayland em software; muitas imagens carregadas; `event processing lagging behind` no log | Use `--diag`, reduza `--escala` se a imagem ficar grande, feche outros apps. Não espere 60 FPS. |
 | **Travado** | Não abre, fica em tela preta ou fecha sozinho | assets muito pesados para 1 GB; `.m4a` sem conversão; diferença de MAIÚSCULO/minúsculo no cartão | Rode `correcao-tyrano` com o `log.txt`; gere de novo com `--audio-ogg` ou `--ajustar-caixa`. |
 
+**Teto medido em projeto pesado:** média ~22 FPS, mediana ~17, pico ~57 e queda a ~1 ao carregar cena, em RG35XX Plus / Knulli scarab / Westonpack 0.2.7.1. O modo headless chegou a ~44 FPS, mas sem imagem — por isso o launcher insiste no modo com GPU. Veja [COMPATIBILIDADE.md](COMPATIBILIDADE.md).
+
 Não existe troca de versão do NW.js que transforme um caso **mediano** em **liso**: o limite é o Xwayland desenhando em software neste hardware.
 
 ---

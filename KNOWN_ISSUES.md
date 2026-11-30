@@ -10,7 +10,8 @@ Legenda: **confirmado**, **em investigação**, **contornado**.
 
 - **Afetado:** todos os projetos neste hardware.
 - **Sintoma:** o jogo aparece, mas o cursor atrasa e o log mostra `xwayland glamor: GBM backend ... not available` e `event processing lagging behind`.
-- **Status:** confirmado; é uma limitação do ambiente, não do PortLans.
+- **Status:** confirmado em teste real com projeto pesado; é uma limitação do ambiente, não do PortLans.
+- **Medição:** média ~22 FPS, mediana ~17, pico ~57 e mínimo ~1 ao carregar cena. O modo headless chegou a ~44 FPS, mas **sem imagem** — por isso não é usado.
 - **Solução:** nenhuma que garanta 60 FPS. Use `--diag` para medir; mantenha o launcher GPU padrão.
 
 ## 2. Perfil do Chromium em RAM
