@@ -14,6 +14,7 @@ Ferramenta e **wiki aberta** que, a partir de **uma cópia sua** de um projeto *
 
 Feita por um hobista, **de leigo para leigo**. Além de montar o port no Termux, este repositório explica **como o port é feito** e por que cada ajuste existe — para você aprender a fazer por conta própria.
 
+- **[Aula completa — pastas, runtime e dicionário técnico](https://yuki-bits.github.io/PortLans-TyranoScript/aula/)** (também em [Markdown](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/AULA.md))
 - **[Tutorial completo](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/TUTORIAL.md)**
 - **[Como funciona, etapa por etapa](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/COMO-FUNCIONA.md)**
 - **[Instalação no Termux](https://github.com/yuki-bits/PortLans-TyranoScript/blob/main/docs/INSTALACAO-NO-TERMUX.md)**
