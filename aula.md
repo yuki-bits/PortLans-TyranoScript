@@ -2,7 +2,7 @@
 layout: default
 title: Aula — Como um port é feito
 permalink: /aula/
-description: Aula completa e sem nome de jogo: pastas, etapas, dicionário técnico e decisões de hardware explicadas do zero.
+description: "Aula completa e sem nome de jogo. Pastas, etapas, dicionário técnico e decisões de hardware explicadas do zero."
 ---
 
 <section class="hero aula-hero" id="inicio">
